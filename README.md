@@ -66,23 +66,25 @@ docker compose up -d --build
 ### Check it works
 
 ```sh
-curl http://127.0.0.1:8000/healthz   # bg-remove
-curl http://127.0.0.1:8001/health    # rapidocr-service
+./smoke-test.sh        # or: ./smoke-test.sh bg, ./smoke-test.sh ocr
 ```
 
-Both should answer with `"status":"ok"` and `"modelLoaded":true`. On its first start
-`bg-remove` downloads its model, and reports `unavailable` until that finishes.
-Then send a real image from the repo root:
+This sends a sample image to each service, checks the results, and prints the
+timings. It needs `curl` and `python3`, and reads the keys from the `.env` files.
+On its first start `bg-remove` downloads its model, and its health check fails
+until that finishes. On a GPU machine, check that the OCR test says
+`running on CUDA`.
+
+To run the same test from another machine, such as through a tunnel, set the
+addresses and keys yourself. Leave out the two `CF_` lines if you don't use
+Cloudflare Access.
 
 ```sh
-. bg-remove/.env
-curl -f -H "Authorization: Bearer $BG_REMOVAL_API_KEY" \
-  -F "image=@photo.png;type=image/png" \
-  http://127.0.0.1:8000/v1/remove-background -o cutout.png
-
-. rapidocr-service/.env
-curl -f -H "Authorization: Bearer $OCR_API_KEY" \
-  -F "image=@photo.png;type=image/png" http://127.0.0.1:8001/v1/ocr
+export BG_URL=https://bg.example.com OCR_URL=https://ocr.example.com
+export BG_REMOVAL_API_KEY=... OCR_API_KEY=...
+export CF_ACCESS_CLIENT_ID=...
+export CF_ACCESS_CLIENT_SECRET=...
+./smoke-test.sh
 ```
 
 The ports are only reachable from the host itself. For remote access, put an
