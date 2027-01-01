@@ -1,0 +1,61 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+credentials.json
+service-account*.json
+secrets/
+.secrets/
+
+# Virtual environments and Python caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node
+node_modules/
+
+# Build and package output
+build/
+dist/
+*.egg-info/
+
+# Runtime data and logs
+cutout.png
+*.log
+*.pid
+*.sqlite
+*.sqlite3
+uploads/
+output/
+outputs/
+tmp/
+temp/
+
+# Editor and operating-system metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local model and tool caches
+.cache/
+.u2net/
