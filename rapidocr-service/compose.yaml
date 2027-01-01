@@ -1,0 +1,22 @@
+# GPU:       docker compose up -d --build
+# CPU only:  docker compose -f compose.yaml -f compose.cpu.yaml up -d --build
+services:
+  ocr:
+    build:
+      context: .
+      args:
+        PROVIDER: cuda
+    image: rapidocr-service:cuda
+    gpus: all
+    restart: unless-stopped
+    ports:
+      # Only this machine by default. Set OCR_BIND to a LAN address to share it.
+      - "${OCR_BIND:-127.0.0.1}:${OCR_PORT:-8001}:8001"
+    env_file: .env
+    environment:
+      OCR_PROVIDER: cuda
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

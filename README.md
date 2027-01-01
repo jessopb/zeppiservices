@@ -7,7 +7,7 @@ dependencies, tests, Dockerfile, and README. Nothing imports across folders.
 | Service | What it does | Endpoint | Local port |
 |---|---|---|---|
 | [`bg-remove`](bg-remove/) | Image in, transparent PNG out (`rembg`) | `POST /v1/remove-background` | 8000 |
-| [`ocr`](ocr/) | Image in, text lines with boxes and scores out (RapidOCR) | `POST /v1/ocr` | 8001 |
+| [`rapidocr-service`](rapidocr-service/) | Image or PDF in, text out (RapidOCR); works with Open WebUI | `POST /v1/ocr`, `PUT /process` | 8001 |
 
 ## Deploy with Docker
 
@@ -51,24 +51,26 @@ docker run -d --name bg-remove --restart unless-stopped \
   -v bg-model-cache:/home/app/.u2net bg-remove
 ```
 
-### ocr (CPU)
+### rapidocr-service
+
+The GPU version has the same prerequisites as `bg-remove`. To run on CPU, uncomment
+the `COMPOSE_FILE` line.
 
 ```sh
-cd ocr
-(umask 077; test -e .env || echo "OCR_API_KEY=$(openssl rand -hex 32)" > .env)
-docker build -t ocr .
-docker run -d --name ocr --restart unless-stopped \
-  -p 127.0.0.1:8001:8001 --env-file .env ocr
+cd rapidocr-service
+(umask 077; test -e .env || sed "s/^OCR_API_KEY=.*/OCR_API_KEY=$(openssl rand -hex 32)/" .env.example > .env)
+# export COMPOSE_FILE=compose.yaml:compose.cpu.yaml
+docker compose up -d --build
 ```
 
 ### Check it works
 
 ```sh
 curl http://127.0.0.1:8000/healthz   # bg-remove
-curl http://127.0.0.1:8001/healthz   # ocr
+curl http://127.0.0.1:8001/health    # rapidocr-service
 ```
 
-Both should answer `{"status":"ok","modelLoaded":true}`. On its first start
+Both should answer with `"status":"ok"` and `"modelLoaded":true`. On its first start
 `bg-remove` downloads its model, and reports `unavailable` until that finishes.
 Then send a real image from the repo root:
 
@@ -78,7 +80,7 @@ curl -f -H "Authorization: Bearer $BG_REMOVAL_API_KEY" \
   -F "image=@photo.png;type=image/png" \
   http://127.0.0.1:8000/v1/remove-background -o cutout.png
 
-. ocr/.env
+. rapidocr-service/.env
 curl -f -H "Authorization: Bearer $OCR_API_KEY" \
   -F "image=@photo.png;type=image/png" http://127.0.0.1:8001/v1/ocr
 ```
@@ -91,17 +93,20 @@ HTTPS tunnel (Cloudflare Tunnel or Tailscale) in front.
 - **GPU bg-remove**, from `bg-remove/`: run `git pull`, then the same
   `up -d --build` command. Stop it with
   `docker compose -f compose.gpu.yaml down`.
-- **CPU containers:** run `git pull`, then `docker rm -f bg-remove` (or `ocr`),
-  then the same `build` and `run` commands. Logs: `docker logs -f bg-remove`.
+- **CPU bg-remove:** run `git pull`, then `docker rm -f bg-remove`, then the
+  same `build` and `run` commands. Logs: `docker logs -f bg-remove`.
   Stop: `docker stop bg-remove`.
+- **rapidocr-service**, from its folder: run `git pull`, then
+  `docker compose up -d --build`. Logs: `docker compose logs -f`.
+  Stop: `docker compose down`.
 
 ## Working on a service
 
 ```sh
-cd ocr   # or bg-remove
+cd bg-remove
 python3 -m venv .venv && . .venv/bin/activate
-pip install -e '.[cpu,test]'   # bg-remove: '.[test]'
-make test
+pip install -e '.[test]'   # rapidocr-service: pip install -r requirements-dev.txt
+pytest
 ```
 
 See the service's README for configuration and how to run it. The root
@@ -111,12 +116,15 @@ See the service's README for configuration and how to run it. The root
 
 - **Stateless.** Request in, response out. No database, no stored uploads, and
   no credentials or business context from the calling app.
-- **Auth.** `Authorization: Bearer <key>` on everything except `GET /healthz`.
+- **Auth.** `Authorization: Bearer <key>` on everything except the
+  health check.
   The service refuses to start without a key.
-- **Health.** `GET /healthz` returns 200 when ready to serve, otherwise 503.
+- **Health.** `GET /healthz` (`/health` in `rapidocr-service`) returns 200 only
+  when ready to serve.
 - **Request IDs.** `X-Request-Id` is echoed back, or generated if absent.
 - **Errors.** `{"error": {"code", "message", "requestId"}}`.
-- **Busy.** Return 429 with `Retry-After`; do not queue internally.
+- **Busy.** Return 429 with `Retry-After`. `rapidocr-service` first waits for a
+  free slot, because Open WebUI does not retry.
 - **Logs.** Never log keys, image bytes, or extracted content.
 - **Network.** Bind to localhost and use a tunnel for remote access.
 
