@@ -1,0 +1,9 @@
+{{template "head"}}<h1>Someone shared text with you</h1>
+<p>You can only reveal it once. It is destroyed before it is shown, so be ready to save it.</p>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>
+{{end}}<form method="post">
+{{if .Protected}}<label for="password">Password</label>
+<input id="password" name="password" type="password" maxlength="1024" autocomplete="off" required autofocus>
+{{end}}<button>Reveal and destroy</button>
+</form>
+{{template "foot"}}

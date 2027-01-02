@@ -1,0 +1,33 @@
+volumes:
+  # Do not add this volume to any backup. See README.md.
+  data:
+
+services:
+  shareburn:
+    build:
+      context: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    environment:
+      - TZ=${DEFAULT_TIMEZONE:-Etc/UTC}
+      - SHAREBURN_BASE_URL
+      - SHAREBURN_TRUST_PROXY
+      - SHAREBURN_ENCRYPTION_KEY
+      - SHAREBURN_WORD_COUNT
+      - SHAREBURN_MAX_STORED_BYTES
+      - SHAREBURN_ANON_MAX_BYTES
+      - SHAREBURN_ANON_DEFAULT_EXPIRY
+      - SHAREBURN_ANON_MAX_EXPIRY
+      - SHAREBURN_ANON_UPLOADS_PER_MINUTE
+      - SHAREBURN_ANON_UPLOADS_PER_DAY
+      - SHAREBURN_RETRIEVALS_PER_MINUTE
+      - SHAREBURN_PASSWORDS_PER_MINUTE
+    volumes:
+      - data:/data
+    # Labels are defined in docker-compose.instance.yaml
+    labels: []

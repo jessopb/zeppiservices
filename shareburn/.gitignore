@@ -1,0 +1,5 @@
+# d.rymcg.tech instance files. The .env_* files hold the encryption key.
+.env_*
+docker-compose.override*.yaml
+passwords.json
+*.sqlite-journal

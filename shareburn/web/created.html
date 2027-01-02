@@ -1,0 +1,7 @@
+{{template "head"}}<h1>Your link is ready</h1>
+<pre id="result">
+{{.URL}}</pre>
+<button type="button" data-copy="result" hidden>Copy link</button>
+<p>It works once and expires after {{.Expiry}}. Opening the link does not destroy the text; choosing "Reveal and destroy" does.</p>
+<p><a href="/">Share something else</a></p>
+{{template "foot"}}
