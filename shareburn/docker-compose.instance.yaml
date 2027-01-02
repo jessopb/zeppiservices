@@ -14,6 +14,12 @@
 #@ traefik_host = data.values.traefik_host
 #@ traefik_entrypoint = data.values.traefik_entrypoint
 #@ ip_sourcerange = data.values.ip_sourcerange
+#@ homepage_labels_enable = data.values.homepage_labels_enable == "true"
+#@ homepage_group = data.values.homepage_group
+#@ homepage_name = data.values.homepage_name
+#@ homepage_icon = data.values.homepage_icon
+#@ homepage_description = data.values.homepage_description
+#@ homepage_show_stats = data.values.homepage_show_stats
 #@ enabled_middlewares = []
 
 #@yaml/text-templated-strings
@@ -38,3 +44,13 @@ services:
       #! Apply all middlewares (do this at the end!)
       #@ enabled_middlewares.append("strip-oauth2-cookie@file")
       - "traefik.http.routers.(@= router @).middlewares=(@= ','.join(enabled_middlewares) @)"
+
+      #! Homepage dashboard, see https://gethomepage.dev/configs/docker/#automatic-service-discovery
+      #@ if homepage_labels_enable:
+      - "homepage.group=(@= homepage_group @)"
+      - "homepage.name=(@= homepage_name @)"
+      - "homepage.icon=(@= homepage_icon @)"
+      - "homepage.href=https://(@= traefik_host @)"
+      - "homepage.description=(@= homepage_description or traefik_host @)"
+      - "homepage.showStats=(@= homepage_show_stats or 'true' @)"
+      #@ end

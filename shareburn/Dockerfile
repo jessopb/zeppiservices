@@ -26,6 +26,8 @@ COPY --from=build --chown=10001:10001 /out/data /data
 ENV SHAREBURN_DATABASE_PATH=/data/shareburn.sqlite \
     GOMEMLIMIT=384MiB
 USER 10001:10001
+ARG REVISION=unknown
+LABEL org.opencontainers.image.revision="${REVISION}"
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["/shareburn", "healthcheck"]
 ENTRYPOINT ["/shareburn"]

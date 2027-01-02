@@ -6,6 +6,8 @@ services:
   shareburn:
     build:
       context: .
+      args:
+        REVISION: ${SHAREBURN_REVISION:-unknown}
     restart: unless-stopped
     read_only: true
     cap_drop:

@@ -108,12 +108,18 @@ Without the interactive wizard (`config-dist` overwrites an existing config):
 make config-dist
 make reconfigure var=SHAREBURN_TRAEFIK_HOST=shareburn.com
 make reconfigure var=SHAREBURN_INSTANCE=default
-make derived-config
 make install
 ```
 
-To update, `git pull` and `make install`. Messages survive. `make destroy`
-deletes them.
+To update, `git pull` and `make install`. Messages survive.
+
+- For production, set `SHAREBURN_DEPLOY_BRANCH=master` with `make reconfigure`.
+  `make install` then refuses other branches and uncommitted changes.
+- `make uninstall` and `make destroy` (which deletes the messages) refuse to run
+  until `SHAREBURN_INSTANCE_PROTECTION=false`.
+- The container has labels for a
+  [Homepage](https://github.com/EnigmaCurry/d.rymcg.tech/tree/master/homepage)
+  dashboard. Change them with the `SHAREBURN_HOMEPAGE_*` settings.
 
 ### Before going live
 
