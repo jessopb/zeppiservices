@@ -13,7 +13,7 @@ dependencies, tests, Dockerfile, and README. Nothing imports across folders.
 ## Deploy with Docker
 
 You need git and Docker Engine. Run these on the machine that will host the
-services.
+services. `shareburn` is the exception: see [its section](#shareburn).
 
 ```sh
 git clone git@github.com:jessopb/zeppiservices.git
@@ -64,7 +64,24 @@ cd rapidocr-service
 docker compose up -d --build
 ```
 
+### shareburn
+
+This one is a public website, deployed from your workstation with
+[d.rymcg.tech](https://github.com/EnigmaCurry/d.rymcg.tech) and Traefik:
+
+```sh
+cd shareburn
+make config     # asks for the domain
+make install
+```
+
+Read [Before going live](shareburn/README.md#before-going-live) first. For
+staging, add `instance=staging` to both commands. To try it on your own machine
+with only Docker, see [Run it locally](shareburn/README.md#run-it-locally).
+
 ### Check it works
+
+For `bg-remove` and `rapidocr-service`:
 
 ```sh
 ./smoke-test.sh        # or: ./smoke-test.sh bg, ./smoke-test.sh ocr
@@ -102,6 +119,8 @@ HTTPS tunnel (Cloudflare Tunnel or Tailscale) in front.
 - **rapidocr-service**, from its folder: run `git pull`, then
   `docker compose up -d --build`. Logs: `docker compose logs -f`.
   Stop: `docker compose down`.
+- **shareburn**, from its folder: run `git pull`, then `make install`. Logs:
+  `make logs`. Stop: `make stop`.
 
 ## Working on a service
 
@@ -111,6 +130,9 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[test]'   # rapidocr-service: pip install -r requirements-dev.txt
 pytest
 ```
+
+`shareburn` is written in Go. Run its tests with `./test.sh`, which needs only
+Docker.
 
 See the service's README for configuration and how to run it. The root
 `.gitignore` covers every service.
