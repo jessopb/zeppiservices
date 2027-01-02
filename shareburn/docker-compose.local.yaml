@@ -1,9 +1,0 @@
-# Runs Shareburn on this machine only, without d.rymcg.tech or Traefik:
-#   docker compose -f docker-compose.yaml -f docker-compose.local.yaml up -d --build
-services:
-  shareburn:
-    ports:
-      - "127.0.0.1:8002:8080"
-    environment:
-      SHAREBURN_BASE_URL: http://localhost:8002
-      SHAREBURN_TRUST_PROXY: "false"

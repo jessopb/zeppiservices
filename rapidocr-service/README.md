@@ -10,24 +10,29 @@ kept after the response, or logged.
 
 ## Deploy
 
-**GPU:** needs Docker Compose 2.30+, the
+```sh
+(umask 077; test -e .env || sed "s/^OCR_API_KEY=.*/&$(openssl rand -hex 32)/" .env.example > .env)
+docker compose up -d --build
+docker compose logs -f
+```
+
+This runs on CPU, from a 1 GB image with no CUDA libraries.
+
+**NVIDIA GPU:** uncomment this line in `.env`, then run the same commands:
+
+```sh
+COMPOSE_FILE=compose.gpu.yaml
+```
+
+It needs Docker Compose 2.30+, the
 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
 and NVIDIA driver 575 or newer. Check the toolkit first with
 `docker run --rm --gpus all ubuntu:24.04 nvidia-smi`. The image takes about
 10 GB of disk, mostly CUDA.
 
-```sh
-(umask 077; test -e .env || sed "s/^OCR_API_KEY=.*/OCR_API_KEY=$(openssl rand -hex 32)/" .env.example > .env)
-docker compose up -d --build
-docker compose logs -f
-```
-
-**CPU:** a 1 GB image with no CUDA libraries. Run this first in the same shell,
-then the commands above:
-
-```sh
-export COMPOSE_FILE=compose.yaml:compose.cpu.yaml
-```
+**Upgrading from a version with `compose.cpu.yaml`:** the default used to be the
+GPU. On a GPU machine, add the line above to your `.env` before you update, or the
+service moves to the CPU. On a CPU machine, stop setting `COMPOSE_FILE`.
 
 Check it:
 

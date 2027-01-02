@@ -56,6 +56,8 @@ These replace the defaults in the plan, to protect the server first:
 
 ## Deployment
 
+- `compose.yaml` is the standard deployment and assumes nothing about the proxy.
+  It extends `docker-compose.yaml`, which d.rymcg.tech requires by that name.
 - Traefik's basic auth, OAuth2 and mTLS options are left out of the instance
   template. They break anonymous use, and basic auth would take the header that
   carries message passwords.

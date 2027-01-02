@@ -8,66 +8,77 @@ dependencies, tests, Dockerfile, and README. Nothing imports across folders.
 |---|---|---|---|
 | [`bg-remove`](bg-remove/) | Image in, transparent PNG out (`rembg`) | `POST /v1/remove-background` | 8000 |
 | [`rapidocr-service`](rapidocr-service/) | Image or PDF in, text out (RapidOCR); works with Open WebUI | `POST /v1/ocr`, `PUT /process` | 8001 |
-| [`shareburn`](shareburn/) | Share text that can be read once; public, [deployed differently](shareburn/README.md#deploy-with-drymcgtech) | `POST /`, `GET /{id}/raw` | 8002 |
+| [`shareburn`](shareburn/) | Share text that can be read once; a public website | `POST /`, `GET /{id}/raw` | 8002 |
 
 ## Deploy with Docker
 
-You need git and Docker Engine. Run these on the machine that will host the
-services. `shareburn` is the exception: see [its section](#shareburn).
+You need git and Docker Engine with Compose 2.30+. Run these on the machine that
+will host the services.
 
 ```sh
 git clone git@github.com:jessopb/zeppiservices.git
 cd zeppiservices
 ```
 
-Each service reads its settings from a `.env` file in its own folder, which git
-ignores. The commands below create one with a random API key if it does not
-exist. Your client app sends that key. Other settings are listed in each
+Every service deploys the same way: a `.env` file in its own folder, which git
+ignores, then `docker compose up -d --build`. The commands below create the
+`.env` with a random key if it does not exist. Other settings are listed in each
 folder's `.env.example`.
 
 Each block starts from the repo root.
 
-### bg-remove on an NVIDIA GPU
+### bg-remove
 
-Set up the NVIDIA driver and container toolkit first: see
-[RTX 2060 on Linux](bg-remove/README.md#rtx-2060-on-linux). Needs Compose 2.30+.
-
-```sh
-cd bg-remove
-(umask 077; test -e .env || echo "BG_REMOVAL_API_KEY=$(openssl rand -hex 32)" > .env)
-docker compose -f compose.gpu.yaml up -d --build
-docker compose -f compose.gpu.yaml logs -f   # Ctrl+C stops following
-```
-
-### bg-remove on CPU
-
-Use this instead of the GPU version, not alongside it: both use port 8000.
+Your client app sends the key in `.env`.
 
 ```sh
 cd bg-remove
-(umask 077; test -e .env || echo "BG_REMOVAL_API_KEY=$(openssl rand -hex 32)" > .env)
-docker build -t bg-remove .
-docker run -d --name bg-remove --restart unless-stopped \
-  -p 127.0.0.1:8000:8000 --env-file .env \
-  -v bg-model-cache:/home/app/.u2net bg-remove
+(umask 077; test -e .env || sed "s/^BG_REMOVAL_API_KEY=.*/&$(openssl rand -hex 32)/" .env.example > .env)
+docker compose up -d --build
 ```
 
 ### rapidocr-service
 
-The GPU version has the same prerequisites as `bg-remove`. To run on CPU, uncomment
-the `COMPOSE_FILE` line.
+Your client app sends the key in `.env`.
 
 ```sh
 cd rapidocr-service
-(umask 077; test -e .env || sed "s/^OCR_API_KEY=.*/OCR_API_KEY=$(openssl rand -hex 32)/" .env.example > .env)
-# export COMPOSE_FILE=compose.yaml:compose.cpu.yaml
+(umask 077; test -e .env || sed "s/^OCR_API_KEY=.*/&$(openssl rand -hex 32)/" .env.example > .env)
 docker compose up -d --build
 ```
 
+### Use an NVIDIA GPU
+
+`bg-remove` and `rapidocr-service` run on the CPU unless you choose the GPU:
+
+1. Set up the NVIDIA driver and container toolkit once: see
+   [RTX 2060 on Linux](bg-remove/README.md#rtx-2060-on-linux).
+   `rapidocr-service` needs driver 575 or newer.
+2. In the service's `.env`, uncomment this line, or add it if it is missing:
+
+   ```sh
+   COMPOSE_FILE=compose.gpu.yaml
+   ```
+3. Run `docker compose up -d --build`. All other commands are the same as on CPU.
+
+**If you already run `rapidocr-service` on a GPU**, add that line before you update.
+The GPU used to be its default. If you set `COMPOSE_FILE` for its CPU version, stop
+doing that.
+
 ### shareburn
 
-This one is a public website, deployed from your workstation with
-[d.rymcg.tech](https://github.com/EnigmaCurry/d.rymcg.tech) and Traefik:
+```sh
+cd shareburn
+(umask 077; test -e .env || sed "s/^SHAREBURN_ENCRYPTION_KEY=.*/&$(openssl rand -hex 32)/" .env.example > .env)
+docker compose up -d --build
+curl -d 'Hello world' http://localhost:8002
+```
+
+This is a public website, so to go live it needs a domain and an HTTPS proxy: see
+[its README](shareburn/README.md#deploy-with-docker).
+
+If you use [d.rymcg.tech](https://github.com/EnigmaCurry/d.rymcg.tech), deploy it
+from your workstation instead, with Traefik set up for you:
 
 ```sh
 cd shareburn
@@ -75,9 +86,8 @@ make config     # asks for the domain
 make install
 ```
 
-Read [Before going live](shareburn/README.md#before-going-live) first. For
-staging, add `instance=staging` to both commands. To try it on your own machine
-with only Docker, see [Run it locally](shareburn/README.md#run-it-locally).
+For staging, add `instance=staging` to both commands. Details are in
+[Deploy with d.rymcg.tech](shareburn/README.md#deploy-with-drymcgtech).
 
 ### Check it works
 
@@ -110,17 +120,19 @@ HTTPS tunnel (Cloudflare Tunnel or Tailscale) in front.
 
 ### Update, logs, stop
 
-- **GPU bg-remove**, from `bg-remove/`: run `git pull`, then the same
-  `up -d --build` command. Stop it with
-  `docker compose -f compose.gpu.yaml down`.
-- **CPU bg-remove:** run `git pull`, then `docker rm -f bg-remove`, then the
-  same `build` and `run` commands. Logs: `docker logs -f bg-remove`.
-  Stop: `docker stop bg-remove`.
-- **rapidocr-service**, from its folder: run `git pull`, then
-  `docker compose up -d --build`. Logs: `docker compose logs -f`.
-  Stop: `docker compose down`.
-- **shareburn**, from its folder: run `git pull`, then `make install`. Logs:
-  `make logs`. Stop: `make stop`.
+From the service's folder:
+
+```sh
+git pull && docker compose up -d --build   # update
+docker compose logs -f                     # logs
+docker compose down                        # stop
+```
+
+- **shareburn with d.rymcg.tech:** `git pull && make install`, `make logs` and
+  `make stop`.
+- **bg-remove started with `docker run`**, as this page used to say: run
+  `docker rm -f bg-remove` once, then deploy it as above. It downloads its model
+  again.
 
 ## Working on a service
 
@@ -159,5 +171,10 @@ request IDs: see its [DECISIONS.md](shareburn/DECISIONS.md#deployment).
 ## Adding a service
 
 Create a folder with its own README, `pyproject.toml` (or equivalent),
-Dockerfile, `.env.example`, and tests. Pick the next free port and add a row
-to the table above.
+Dockerfile, `compose.yaml`, `.env.example`, and tests. Pick the next free port and
+add a row to the table above.
+
+- Once `.env` exists, `docker compose up -d --build` must be enough to run the
+  service on any machine, without a GPU, a proxy or other tooling.
+- A GPU version goes in `compose.gpu.yaml`, chosen with `COMPOSE_FILE` in `.env`.
+- Setups for a specific platform, such as d.rymcg.tech, are extras.

@@ -1,28 +1,15 @@
+# NVIDIA GPU. To use it, put COMPOSE_FILE=compose.gpu.yaml in .env, then:
+#   docker compose up -d --build
+# Everything not set here comes from compose.yaml.
 services:
   removal:
+    extends:
+      file: compose.yaml
+      service: removal
     build:
-      context: .
       args:
         BACKEND: gpu
+    image: bg-remove:gpu
     gpus: all
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8000:8000"
-    environment:
-      BG_REMOVAL_API_KEY: ${BG_REMOVAL_API_KEY:?Set BG_REMOVAL_API_KEY in .env}
-      BG_REMOVAL_MODEL: ${BG_REMOVAL_MODEL:-isnet-general-use}
-      BG_REMOVAL_PROCESSING_VERSION: ${BG_REMOVAL_PROCESSING_VERSION:-rembg-2.0.75+${BG_REMOVAL_MODEL:-isnet-general-use}}
-      BG_REMOVAL_CONCURRENCY: "${BG_REMOVAL_CONCURRENCY:-1}"
-      BG_REMOVAL_MAX_BODY_BYTES: "${BG_REMOVAL_MAX_BODY_BYTES:-12582912}"
-      BG_REMOVAL_MAX_DIMENSION: "${BG_REMOVAL_MAX_DIMENSION:-4096}"
-      BG_REMOVAL_RETRY_AFTER_SECONDS: "${BG_REMOVAL_RETRY_AFTER_SECONDS:-5}"
-    volumes:
-      - models:/home/app/.u2net
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
-      start_period: 5m
-      interval: 15s
-      timeout: 5s
-      retries: 3
 volumes:
   models:

@@ -11,8 +11,10 @@ assumptions) before changing behavior.
 - Changing the Argon2 constants or key labels in `seal.go` makes stored messages
   unreadable.
 - A new setting goes in `config.go`, `.env-dist` and `docker-compose.yaml`.
-- `.env.example` is a symlink to `.env-dist`. `.env_*` files hold secrets: never
-  commit or print them.
+- `.env.example` is for the standard deployment (`compose.yaml`) and `.env-dist`
+  for d.rymcg.tech. `.env` and `.env_*` files hold secrets: never commit or print
+  them.
 - Test with `./test.sh` (needs Docker, not Go). `./test.sh unit` is the fast part.
-- Deployment follows d.rymcg.tech external projects: `make config`, then
-  `make install`. Never run `config-dist` over an existing instance.
+- There are two deployments, and both must keep working. `docker compose up`
+  reads `compose.yaml`, which extends `docker-compose.yaml`. d.rymcg.tech reads
+  `docker-compose.yaml` directly: `make config`, then `make install`. Never run `config-dist` over an existing instance.

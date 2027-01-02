@@ -1,0 +1,17 @@
+# Standard deployment, with only Docker:  docker compose up -d --build
+# d.rymcg.tech does not read this file. It uses docker-compose.yaml directly.
+volumes:
+  # Do not add this volume to any backup. See README.md.
+  data:
+
+services:
+  shareburn:
+    extends:
+      file: docker-compose.yaml
+      service: shareburn
+    ports:
+      - "${SHAREBURN_BIND:-127.0.0.1}:${SHAREBURN_HOST_PORT:-8002}:8080"
+    environment:
+      SHAREBURN_ENCRYPTION_KEY: ${SHAREBURN_ENCRYPTION_KEY:?Set SHAREBURN_ENCRYPTION_KEY in .env}
+      SHAREBURN_BASE_URL: ${SHAREBURN_BASE_URL:-http://localhost:${SHAREBURN_HOST_PORT:-8002}}
+      SHAREBURN_TRUST_PROXY: ${SHAREBURN_TRUST_PROXY:-false}
