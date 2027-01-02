@@ -8,6 +8,7 @@ dependencies, tests, Dockerfile, and README. Nothing imports across folders.
 |---|---|---|---|
 | [`bg-remove`](bg-remove/) | Image in, transparent PNG out (`rembg`) | `POST /v1/remove-background` | 8000 |
 | [`rapidocr-service`](rapidocr-service/) | Image or PDF in, text out (RapidOCR); works with Open WebUI | `POST /v1/ocr`, `PUT /process` | 8001 |
+| [`shareburn`](shareburn/) | Share text that can be read once; public, [deployed differently](shareburn/README.md#deploy-with-drymcgtech) | `POST /`, `GET /{id}/raw` | 8002 |
 
 ## Deploy with Docker
 
@@ -115,6 +116,9 @@ See the service's README for configuration and how to run it. The root
 `.gitignore` covers every service.
 
 ## Conventions
+
+`shareburn` is a public website, so it differs on state, auth, errors and
+request IDs: see its [DECISIONS.md](shareburn/DECISIONS.md#deployment).
 
 - **Stateless.** Request in, response out. No database, no stored uploads, and
   no credentials or business context from the calling app.

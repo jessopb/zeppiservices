@@ -1,0 +1,37 @@
+{{template "head"}}<h1>Share text that can be read once</h1>
+<form method="post" action="/create" enctype="multipart/form-data">
+<label for="text">Text</label>
+<textarea id="text" name="text" rows="12" autofocus spellcheck="false" autocomplete="off"></textarea>
+<label for="file">Or a text file, up to {{.MaxSize}}</label>
+<input id="file" name="file" type="file">
+<div class="row">
+<div>
+<label for="password">Password (optional)</label>
+<input id="password" name="password" type="password" maxlength="1024" autocomplete="new-password">
+</div>
+<div>
+<label for="expiry">Expires after</label>
+<select id="expiry" name="expiry">
+{{range .Expiry}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>
+{{end}}</select>
+</div>
+</div>
+<button>Create link</button>
+</form>
+<details>
+<summary>Use it from a terminal</summary>
+<p>Share a string, a file, or the output of a command:</p>
+<pre>
+curl -d 'Hello world' {{.BaseURL}}
+curl --data-binary @secret.txt {{.BaseURL}}
+some-command | curl --data-binary @- {{.BaseURL}}</pre>
+<p>Add a password. Curl asks for it:</p>
+<pre>
+curl -u burn --data-binary @secret.txt {{.BaseURL}}</pre>
+<p>Read and destroy, without or with a password:</p>
+<pre>
+curl {{.BaseURL}}/amber-falcon-river/raw
+curl -u burn {{.BaseURL}}/amber-falcon-river/raw</pre>
+<p>Terminal uploads expire after {{.Default}}.</p>
+</details>
+{{template "foot"}}
