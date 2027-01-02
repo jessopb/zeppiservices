@@ -48,6 +48,10 @@ These replace the defaults in the plan, to protect the server first:
   read or destroy the text.
 - **Logs** contain the route pattern, status and duration. No paths or
   addresses.
+- **`POST /open`** is an addition to the plan. It turns a typed code or pasted
+  link into a redirect to the confirmation page. It reads and destroys nothing.
+- **Generated passwords** are random words, shown once with the link. A password
+  the user typed is never shown back.
 - **UTF-8 only.** This is a text service, and it keeps the browser view exact.
 
 ## Deployment

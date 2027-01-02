@@ -1,7 +1,17 @@
 {{template "head"}}<h1>Your link is ready</h1>
+<h2>Link</h2>
 <pre id="result">
 {{.URL}}</pre>
 <button type="button" data-copy="result" hidden>Copy link</button>
-<p>It works once and expires after {{.Expiry}}. Opening the link does not destroy the text; choosing "Reveal and destroy" does.</p>
+{{with .Password}}<h2>Password</h2>
+<pre id="secret">
+{{.}}</pre>
+<button type="button" data-copy="secret" hidden>Copy password</button>
+<p>Send the password separately from the link. It is not shown again.</p>
+{{end}}<h2>Or fetch it from a terminal</h2>
+<pre id="command">
+curl {{if .Protected}}-u burn {{end}}{{.URL}}/raw</pre>
+<button type="button" class="quiet" data-copy="command" hidden>Copy command</button>
+<p>It works once and expires after {{.Expiry}}. Opening the link does not destroy the text; choosing "Reveal and destroy" or running the command does.</p>
 <p><a href="/">Share something else</a></p>
 {{template "foot"}}
