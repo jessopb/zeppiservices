@@ -58,17 +58,34 @@ wget never sends the password, and the text is stored unprotected.
   and backups may keep old blocks.
 - **The server operator can read unprotected messages.**
 
-## Run it locally
+## Deploy with Docker
 
-Needs only Docker. From this folder:
+Needs only Docker with Compose. From this folder:
 
 ```sh
 (umask 077; test -e .env || sed "s/^SHAREBURN_ENCRYPTION_KEY=.*/&$(openssl rand -hex 32)/" .env.example > .env)
-docker compose -f docker-compose.yaml -f docker-compose.local.yaml up -d --build
+docker compose up -d --build
 curl -d 'Hello world' http://localhost:8002
 ```
 
-Stop it with the same command and `down` (add `-v` to delete the messages).
+That is enough to try it on your own machine. To make it public, put any HTTPS
+reverse proxy or tunnel in front of port 8002, set these in `.env`, and run
+`docker compose up -d` again:
+
+```sh
+SHAREBURN_BASE_URL=https://shareburn.example.com
+SHAREBURN_TRUST_PROXY=true
+```
+
+- The proxy must add the client's address as the last entry of
+  `X-Forwarded-For`. All clients share one rate limit if it does not.
+- The port is only open to the host itself. Use `SHAREBURN_BIND` and
+  `SHAREBURN_HOST_PORT` to change that. Anyone who can reach the port directly
+  can fake their address while `SHAREBURN_TRUST_PROXY` is true.
+- Read [Before going live](#before-going-live).
+
+To update, `git pull` and `docker compose up -d --build`. Messages survive. Stop
+it with `docker compose down` (add `-v` to delete the messages).
 
 ## Test
 
@@ -83,7 +100,8 @@ compiler installed, `go test ./...` also works.
 
 ## Deploy with d.rymcg.tech
 
-You need a working
+An alternative to the above that sets up Traefik routing, a separate staging
+instance and dashboard labels for you. You need a working
 [d.rymcg.tech](https://github.com/EnigmaCurry/d.rymcg.tech) setup, with the
 checkout in `~/git/vendor/enigmacurry/d.rymcg.tech`, and Traefik installed on
 the current Docker context. Point the domain's DNS at the server and make sure
@@ -121,24 +139,28 @@ To update, `git pull` and `make install`. Messages survive.
   [Homepage](https://github.com/EnigmaCurry/d.rymcg.tech/tree/master/homepage)
   dashboard. Change them with the `SHAREBURN_HOMEPAGE_*` settings.
 
-### Before going live
+## Before going live
 
-- **Keep Traefik's access log off** (`TRAEFIK_ACCESS_LOGS_ENABLED=false`, the
-  default). Shareburn turns it off for its own route, but while the container is
-  stopped or starting that route does not exist, and Traefik would log the
-  requested links.
+- **Turn off the proxy's access log**, or at least the paths in it. Links contain
+  the message identifiers. With d.rymcg.tech, keep
+  `TRAEFIK_ACCESS_LOGS_ENABLED=false`, the default. Shareburn turns the log off
+  for its own route, but while the container is stopped or starting that route
+  does not exist, and Traefik would log the requested links.
 - **Check the free disk space.** Messages can take up to
   `SHAREBURN_MAX_STORED_BYTES` (1 GiB). Past that, all uploads are refused until
   messages are read or expire.
-- **Leave the volume out of backups.** Do not add `shareburn_data` or
-  `shareburn_staging_data` to `BACKUP_VOLUMES`.
-- **If something sits in front of Traefik**, such as a load balancer, configure
-  its proxy protocol. Otherwise all clients share one rate limit.
+- **Leave the volume out of backups.** It is called `shareburn_data`, or
+  `shareburn_staging_data` for a d.rymcg.tech staging instance. Do not add either
+  to `BACKUP_VOLUMES`.
+- **If something else sits in front of the proxy**, such as a load balancer, make
+  sure the proxy still sees client addresses. With Traefik, configure the proxy
+  protocol. Otherwise all clients share one rate limit.
 
 ## Settings
 
 Every setting is an environment variable, documented in
-[`.env-dist`](.env-dist). `.env.example` is a link to the same file. The
-container also accepts `SHAREBURN_PORT` (8080) and `SHAREBURN_DATABASE_PATH`.
+[`.env-dist`](.env-dist). The Docker deployment needs only the few in
+[`.env.example`](.env.example), and ignores the Traefik, instance and Homepage
+settings. The container also accepts `SHAREBURN_PORT` (8080) and `SHAREBURN_DATABASE_PATH`.
 
 `GET /healthz` returns 200 when the database is usable.

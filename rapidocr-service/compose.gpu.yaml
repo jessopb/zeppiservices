@@ -1,0 +1,15 @@
+# NVIDIA GPU. To use it, put COMPOSE_FILE=compose.gpu.yaml in .env, then:
+#   docker compose up -d --build
+# Everything not set here comes from compose.yaml.
+services:
+  ocr:
+    extends:
+      file: compose.yaml
+      service: ocr
+    build:
+      args:
+        PROVIDER: cuda
+    image: rapidocr-service:cuda
+    gpus: all
+    environment:
+      OCR_PROVIDER: cuda

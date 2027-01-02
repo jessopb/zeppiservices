@@ -1,9 +1,0 @@
-services:
-  ocr:
-    build:
-      args:
-        PROVIDER: cpu
-    image: rapidocr-service:cpu
-    gpus: !reset []
-    environment:
-      OCR_PROVIDER: cpu

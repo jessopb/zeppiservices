@@ -26,28 +26,28 @@ curl -fsS \
   --output cutout.png
 ```
 
-## Container
+## Deploy with Docker
+
+From this folder:
 
 ```sh
-docker build -t background-removal-service .
-docker run --rm -p 127.0.0.1:8000:8000 \
-  -e BG_REMOVAL_API_KEY \
-  -v bg-model-cache:/home/app/.u2net \
-  background-removal-service
+(umask 077; test -e .env || sed "s/^BG_REMOVAL_API_KEY=.*/&$(openssl rand -hex 32)/" .env.example > .env)
+docker compose up -d --build
+docker compose logs -f
 ```
 
-This image installs the CPU build of ONNX Runtime. `OMP_NUM_THREADS` defaults
-to `4`; adjust it to the number of CPU cores you want inference to use:
+This runs on CPU. For an NVIDIA GPU, do the
+[one-time setup](#rtx-2060-on-linux), uncomment this line in `.env`, and run the
+same commands:
 
 ```sh
-docker run --rm -p 127.0.0.1:8000:8000 \
-  -e BG_REMOVAL_API_KEY \
-  -e OMP_NUM_THREADS=8 \
-  -v bg-model-cache:/home/app/.u2net \
-  background-removal-service
+COMPOSE_FILE=compose.gpu.yaml
 ```
 
-The first start downloads the model into the named `bg-model-cache` volume.
+On CPU, set `OMP_NUM_THREADS` in `.env` to the number of cores to use. The default
+is `4`.
+
+The first start downloads the model into the named `models` volume.
 `/healthz` returns `503` until that download and model initialization finish,
 then changes to `200`.
 
@@ -78,13 +78,12 @@ docker run --rm --gpus all ubuntu:24.04 nvidia-smi
 ```
 
 Both checks should list the RTX 2060. From this folder (`bg-remove/`) on the GPU PC,
-generate a key once or set BG_REMOVAL_API_KEY in your existing .env.
-Keep the key for your API client.
+create `.env` as in [Deploy with Docker](#deploy-with-docker) and make sure it
+contains `COMPOSE_FILE=compose.gpu.yaml`. Keep the key for your API client. Then:
 
 ```sh
-(umask 077; test -e .env || printf 'BG_REMOVAL_API_KEY=%s\n' "$(openssl rand -hex 32)" > .env)
-docker compose -f compose.gpu.yaml up -d --build
-docker compose -f compose.gpu.yaml logs -f
+docker compose up -d --build
+docker compose logs -f
 ```
 
 Ctrl+C stops following logs and leaves the service running. Allow time for
@@ -100,7 +99,7 @@ Run the sample request above with the same key and a real product image.
 Watch GPU usage with `watch -n 1 nvidia-smi` during repeated requests.
 The port is local to the GPU PC. Use the authenticated tunnel for remote access.
 Compose keeps the model cache and restarts the service after reboot.
-Stop it with `docker compose -f compose.gpu.yaml down`.
+Stop it with `docker compose down`.
 
 The GPU service runs a warm-up prediction before reporting readiness. If model
 loading or warm-up fails, it returns HTTP 503 and retries after 5 seconds,
