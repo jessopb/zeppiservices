@@ -1,13 +1,14 @@
 {{template "head"}}<h1>Share text that can be read once</h1>
-<form method="post" action="/create" enctype="multipart/form-data">
-<label for="text">Text</label>
+<form id="share" method="post" action="/create" enctype="multipart/form-data">
+<label for="text">Type or paste text<span class="js-only">, or drop a file here</span></label>
 <textarea id="text" name="text" rows="12" autofocus spellcheck="false" autocomplete="off"></textarea>
 <label for="file">Or a text file, up to {{.MaxSize}}</label>
-<input id="file" name="file" type="file">
+<div class="field"><input id="file" name="file" type="file"><button id="remove" class="quiet" type="button" hidden>Remove</button></div>
 <div class="row">
 <div>
 <label for="password">Password (optional)</label>
-<input id="password" name="password" type="password" maxlength="1024" autocomplete="new-password">
+<div class="field"><input id="password" name="password" type="password" maxlength="1024" autocomplete="new-password"><button id="generate" class="quiet" type="button" data-password="{{.Password}}" hidden>Generate</button></div>
+<input id="generated" name="generated" type="hidden">
 </div>
 <div>
 <label for="expiry">Expires after</label>
@@ -17,6 +18,11 @@
 </div>
 </div>
 <button>Create link</button>
+</form>
+<h2>Have a code?</h2>
+<form method="post" action="/open">
+<label for="code">Code or link</label>
+<div class="field"><input id="code" name="code" required placeholder="amber-falcon-river" spellcheck="false" autocomplete="off" autocapitalize="none"><button class="quiet">Open</button></div>
 </form>
 <details>
 <summary>Use it from a terminal</summary>

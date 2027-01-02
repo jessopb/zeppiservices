@@ -79,6 +79,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.index)
 	mux.HandleFunc("POST /{$}", s.uploadRaw)
 	mux.HandleFunc("POST /create", s.uploadForm)
+	mux.HandleFunc("POST /open", s.openCode)
 	mux.HandleFunc("GET /{id}", s.confirm)
 	mux.HandleFunc("POST /{id}", s.reveal)
 	mux.HandleFunc("GET /{id}/raw", s.raw)
@@ -185,7 +186,12 @@ func (s *server) uploadForm(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, err)
 		return
 	}
-	s.page(w, http.StatusCreated, "created.html", map[string]any{"URL": url, "Expiry": describe(expiry)})
+	password := r.PostFormValue("password")
+	data := map[string]any{"URL": url, "Expiry": describe(expiry), "Protected": password != ""}
+	if r.PostFormValue("generated") != "" { // Only repeat a password the user did not choose.
+		data["Password"] = password
+	}
+	s.page(w, http.StatusCreated, "created.html", data)
 }
 
 func (s *server) acceptForm(w http.ResponseWriter, r *http.Request) (string, time.Duration, error) {
@@ -257,6 +263,25 @@ func (s *server) create(r *http.Request, p plan, text []byte, password string, e
 }
 
 // --- Retrieving ---
+
+// openCode sends a typed code or pasted link to its confirmation page.
+func (s *server) openCode(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	if err := r.ParseForm(); err != nil {
+		s.errorPage(w, bodyError(err))
+		return
+	}
+	code := strings.TrimRight(strings.ToLower(strings.TrimSpace(r.PostForm.Get("code"))), "/")
+	code = strings.TrimSuffix(code, "/raw")
+	code = code[strings.LastIndex(code, "/")+1:]
+	id := strings.Join(strings.FieldsFunc(code, func(c rune) bool { return c == ' ' || c == '-' }), "-")
+	if !idPattern.MatchString(id) {
+		s.errorPage(w, invalid("That is not a code. It should look like: amber-falcon-river"))
+		return
+	}
+	w.Header().Set("Location", "/"+id)
+	w.WriteHeader(http.StatusSeeOther)
+}
 
 func (s *server) confirm(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
@@ -466,10 +491,11 @@ func (s *server) index(w http.ResponseWriter, r *http.Request) {
 		add(p.defaultExpiry)
 	}
 	s.page(w, http.StatusOK, "index.html", map[string]any{
-		"BaseURL": s.config.baseURL,
-		"Expiry":  options,
-		"Default": describe(p.defaultExpiry),
-		"MaxSize": describeBytes(p.maxBytes),
+		"BaseURL":  s.config.baseURL,
+		"Password": newMnemonic(4), // Offered by the Generate button.
+		"Expiry":   options,
+		"Default":  describe(p.defaultExpiry),
+		"MaxSize":  describeBytes(p.maxBytes),
 	})
 }
 

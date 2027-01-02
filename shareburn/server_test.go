@@ -349,6 +349,33 @@ func TestWebFlow(t *testing.T) {
 	f.want(f.form(map[string]string{"text": "a", "expiry": "1h"}, "b"), 400)
 }
 
+func TestOpenCode(t *testing.T) {
+	t.Parallel()
+	f := start(t, nil)
+	for _, code := range []string{"amber-falcon-river", " Amber Falcon River ", "https://burn.test/amber-falcon-river", "https://burn.test/amber-falcon-river/raw"} {
+		r := f.want(f.do("POST", "/open", url.Values{"code": {code}}.Encode(), "Content-Type: application/x-www-form-urlencoded"), 303)
+		if got := r.header.Get("Location"); got != "/amber-falcon-river" {
+			t.Errorf("%q leads to %q", code, got)
+		}
+	}
+	for _, code := range []string{"", "amber", "//evil.test", "https://evil.test/", "a\r\nb-c"} {
+		f.want(f.do("POST", "/open", url.Values{"code": {code}}.Encode(), "Content-Type: application/x-www-form-urlencoded"), 400)
+	}
+}
+
+func TestOnlyGeneratedPasswordsAreShown(t *testing.T) {
+	t.Parallel()
+	f := start(t, nil)
+	fields := map[string]string{"text": "x", "expiry": "1h", "password": "typed-marker"}
+	if r := f.want(f.form(fields, ""), 201); strings.Contains(r.body, "typed-marker") || !strings.Contains(r.body, "curl -u burn https://") {
+		t.Errorf("unexpected page:\n%s", r.body)
+	}
+	fields["generated"] = "1"
+	if r := f.want(f.form(fields, ""), 201); !strings.Contains(r.body, "typed-marker") {
+		t.Error("the generated password is not shown")
+	}
+}
+
 func TestRateLimits(t *testing.T) {
 	t.Parallel()
 	f := start(t, func(c *config) {

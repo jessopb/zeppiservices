@@ -29,6 +29,7 @@ body {
 }
 header a { color: var(--accent); font-weight: 600; text-decoration: none; }
 h1 { margin: 2rem 0 1rem; font-size: 1.5rem; line-height: 1.25; }
+h2 { margin: 2rem 0 .5rem; font-size: 1.125rem; }
 a { color: var(--accent); }
 label { display: block; margin: 1rem 0 .25rem; color: var(--muted); }
 textarea, input, select, pre {
@@ -55,7 +56,14 @@ button {
   font-weight: 600;
   cursor: pointer;
 }
+button.quiet { border: 1px solid var(--line); background: none; color: var(--accent); }
 pre + button { margin-top: 0; }
+.field { display: flex; gap: .5rem; }
+.field input { flex: 1; min-width: 0; }
+.field button { margin: 0; padding: .6rem .9rem; }
+.dropping textarea { outline: 2px dashed var(--accent); outline-offset: 2px; }
+textarea:disabled { opacity: .5; }
+.js-only, [hidden] { display: none; }
 button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 details { margin-top: 2.5rem; }
